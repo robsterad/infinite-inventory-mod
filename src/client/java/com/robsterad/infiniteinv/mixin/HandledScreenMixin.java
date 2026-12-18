@@ -2,8 +2,10 @@ package com.robsterad.infiniteinv.mixin;
 
 import com.robsterad.infiniteinv.config.InfiniteInvConfig;
 import com.robsterad.infiniteinv.gui.InfiniteInventoryOverlay;
+import com.robsterad.infiniteinv.inventory.DepositRules;
 import com.robsterad.infiniteinv.network.InsertItemPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
@@ -29,7 +31,8 @@ public abstract class HandledScreenMixin {
     private void interceptDepositClick(MouseButtonEvent event, boolean bl, CallbackInfoReturnable<Boolean> cir) {
         if (!InfiniteInventoryOverlay.panelActive || !InfiniteInventoryOverlay.panelVisible) return;
         Slot hoveredSlot = this.infiniteinv$hoveredSlot();
-        if (hoveredSlot == null || !hoveredSlot.hasItem()) return;
+        // Output slots (crafting result etc.) fall through to vanilla, so shift-click crafts into the inventory.
+        if (!DepositRules.canDeposit(hoveredSlot, Minecraft.getInstance().player)) return;
 
         int button = event.button();
         if (InfiniteInvConfig.INSTANCE.sendStack.matchesMouse(button)) {
@@ -46,7 +49,8 @@ public abstract class HandledScreenMixin {
         if (!InfiniteInventoryOverlay.panelActive || !InfiniteInventoryOverlay.panelVisible) return;
         if (InfiniteInventoryOverlay.isSearchFocused()) return;
         Slot hoveredSlot = this.infiniteinv$hoveredSlot();
-        if (hoveredSlot == null || !hoveredSlot.hasItem()) return;
+        // Output slots (crafting result etc.) fall through to vanilla, so shift-click crafts into the inventory.
+        if (!DepositRules.canDeposit(hoveredSlot, Minecraft.getInstance().player)) return;
 
         int key = event.key();
         int keycode = event.keycode();

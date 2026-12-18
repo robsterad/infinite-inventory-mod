@@ -1,5 +1,6 @@
 package com.robsterad.infiniteinv;
 
+import com.robsterad.infiniteinv.inventory.DepositRules;
 import com.robsterad.infiniteinv.inventory.ItemKey;
 import com.robsterad.infiniteinv.inventory.PlayerInfiniteInventory;
 import com.robsterad.infiniteinv.network.ExtractItemPayload;
@@ -47,26 +48,18 @@ public class InfiniteInv implements ModInitializer {
                 if (slotId >= 0 && slotId < handler.slots.size()) {
                     Slot slot = handler.slots.get(slotId);
 
-                    if (slot.hasItem()) {
-                        ItemStack stack = slot.getItem();
-                        ItemKey key = ItemKey.of(stack);
+                    // Server is authoritative: never empty output slots (that skipped their
+                    // onTake, so crafting ingredients were not consumed and the result duped).
+                    if (DepositRules.canDeposit(slot, player)) {
                         try {
                             PlayerInfiniteInventory inv = InfiniteInventoryState.getPlayerState(player);
 
-                            if (payload.single()) {
-                                ItemStack toInsert = stack.copy();
-                                toInsert.setCount(1);
-                                stack.shrink(1);
-                                if (stack.isEmpty()) {
-                                    slot.set(ItemStack.EMPTY);
-                                } else {
-                                    slot.setChanged();
-                                }
-                                inv.addStack(toInsert);
-                            } else {
-                                inv.addStack(stack);
-                                slot.set(ItemStack.EMPTY);
-                            }
+                            int amount = payload.single() ? 1 : slot.getItem().getCount();
+                            ItemStack taken = slot.safeTake(amount, amount, player);
+                            if (taken.isEmpty()) return;
+
+                            ItemKey key = ItemKey.of(taken);
+                            inv.addStack(taken);
 
                             // save timestamp for "recent" sort
                             if (key != null) {
